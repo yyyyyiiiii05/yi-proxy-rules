@@ -1,7 +1,7 @@
 # =====================================================================
 # yiClash Windows · 需要支持 Smart 的 Mihomo 内核。
 # 节点由客户端合并。手机仍使用 yiClash.yaml。
-# 自动选择和八个地区组使用 Smart，Netflix自动保留延迟优选。
+# 自动选择、GitHub、AI、YouTube 和八个地区组使用 Smart，Netflix自动保留延迟优选。
 # =====================================================================
 
 
@@ -38,6 +38,11 @@ keep-alive-interval: 30
 
 # 注意：mixed-port / external-controller / external-ui / tun 均由 Clash Mi 自行管理，
 #      配置文件里写了会被忽略甚至冲突，所以这里全部省略。
+
+# 模型来自 Smart 内核作者，检查更新的间隔单位为小时。
+lgbm-auto-update: true
+lgbm-update-interval: 72
+lgbm-url: "https://github.com/vernesong/mihomo/releases/download/LightGBM-Model/Model.bin"
 
 profile:
   store-selected: true            # 记住手动选择的节点，切后台回来不用重选
@@ -174,7 +179,7 @@ dns:
 # 策略组层 —— 分区正则已按 135 个真实节点名校准
 # =====================================================================
 proxy-groups:
-  # 12 个自动/分区组全部 include-all: true（App 合成时改写为平铺 proxies），
+  # 自动/分区组全部 include-all: true（App 合成时改写为平铺 proxies），
   # 每个组的 exclude-filter 里都带了信息节点过滤（群|官网|到期|流量|日期…），
   # 因为无节点版没有 provider 层过滤，机场的「剩余流量 / 到期时间」节点
   # 只能靠组级 exclude-filter 拦住；分区组原有的倍率过滤（0倍|2x|plus…）
@@ -192,12 +197,15 @@ proxy-groups:
   #   起因：规则模式下 GitHub 下载很慢——url-test 只测延迟不测吞吐，自动选择
   #   挑中了延迟最低的「台湾[2.4x]-家宽1」，家宽带宽小还是 2.4 倍率；手动切
   #   「美国[1.3x]-优化A2」后实测 5MB/s。家宽节点仍保留在「所有节点」和地区组里可手选。
-  - {name: 自动选择, type: smart, include-all: true, exclude-filter: '(?i)(?:家宽|0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', interval: 600, lazy: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, hidden: true, icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Auto.png"}
+  - {name: 自动选择, type: smart, use-lightgbm: true, filter: "(?i)(港|hk|hong\\s?kong|🇭🇰|新加坡|🇸🇬|singapore|(\\bSG(\\d+)?\\b)|日本|🇯🇵|japan|(\\bJP(\\d+)?\\b)|台湾|台北|🇹🇼|taiwan|(\\bTW(\\d+)?\\b)|韩国|首尔|🇰🇷|korea|(\\bKR(\\d+)?\\b))", include-all: true, exclude-filter: '(?i)(?:家宽|0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', interval: 600, lazy: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, hidden: true, icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Auto.png"}
+  - {name: GitHub智能, type: smart, use-lightgbm: true, filter: "(?i)(港|hk|hong\\s?kong|🇭🇰|新加坡|🇸🇬|singapore|(\\bSG(\\d+)?\\b)|日本|🇯🇵|japan|(\\bJP(\\d+)?\\b)|台湾|台北|🇹🇼|taiwan|(\\bTW(\\d+)?\\b)|韩国|首尔|🇰🇷|korea|(\\bKR(\\d+)?\\b))", include-all: true, exclude-filter: '(?i)(?:家宽|0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', interval: 600, lazy: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, hidden: true, icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Auto.png"}
+  - {name: 视频智能, type: smart, use-lightgbm: true, filter: "(?i)(港|hk|hong\\s?kong|🇭🇰|新加坡|🇸🇬|singapore|(\\bSG(\\d+)?\\b)|日本|🇯🇵|japan|(\\bJP(\\d+)?\\b)|台湾|台北|🇹🇼|taiwan|(\\bTW(\\d+)?\\b)|韩国|首尔|🇰🇷|korea|(\\bKR(\\d+)?\\b))", include-all: true, exclude-filter: '(?i)(?:家宽|0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', interval: 600, lazy: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, hidden: true, icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Auto.png"}
+  - {name: AI智能, type: smart, use-lightgbm: true, filter: "(?i)(美国|🇺🇸|united\\s?states|america|(\\bUS(\\d+)?\\b)|(\\bUSA(\\d+)?\\b)|日本|🇯🇵|japan|(\\bJP(\\d+)?\\b)|新加坡|🇸🇬|singapore|(\\bSG(\\d+)?\\b))", include-all: true, exclude-filter: '(?i)(?:俄罗斯|russia|澳|australia|家宽|0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', interval: 600, lazy: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, hidden: true, icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Auto.png"}
   - {name: 故障转移, type: fallback, include-all: true, exclude-filter: '(?i)(?:家宽|0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', interval: 600, lazy: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, hidden: true, icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Available.png"}
 
   # ---------- 业务分组 ----------
-  - {name: 人工智能, type: select, proxies: [节点选择, 美国节点, 新加坡节点, 日本节点, 香港节点, 自动选择, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Want_Want_Letter.png"}
-  - {name: Youtube, type: select, proxies: [节点选择, 香港节点, 新加坡节点, 美国节点, 日本节点, 台湾节点, 韩国节点, 欧洲节点, 其他地区, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/YouTube.png"}
+  - {name: 人工智能, type: select, proxies: [AI智能, 节点选择, 美国节点, 新加坡节点, 日本节点, 香港节点, 自动选择, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Want_Want_Letter.png"}
+  - {name: Youtube, type: select, proxies: [视频智能, 节点选择, 香港节点, 新加坡节点, 美国节点, 日本节点, 台湾节点, 韩国节点, 欧洲节点, 其他地区, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/YouTube.png"}
   - {name: Netflix, type: select, proxies: [Netflix自动, 节点选择, 新加坡节点, 日本节点, 美国节点, 香港节点, 台湾节点, 韩国节点, 欧洲节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Netflix.png"}
   - {name: TikTok, type: select, proxies: [节点选择, 日本节点, 新加坡节点, 美国节点, 韩国节点, 台湾节点, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/TikTok.png"}
   - {name: Spotify, type: select, proxies: [节点选择, 香港节点, 新加坡节点, 日本节点, 美国节点, 台湾节点, 韩国节点, 欧洲节点, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Spotify.png"}
@@ -220,14 +228,14 @@ proxy-groups:
   #   5. 倍率正则修正（2026-11-27）：原 2x 匹配不到 2.4x（台湾家宽漏放进台湾组），
   #      原 3x 会误伤 1.3x（「美国[1.3x]-优化A2」一直被美国组排除在外）。
   #      改为带前置边界的 (^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x，Go 正则不支持环视故用此写法。
-  - {name: 香港节点, type: smart, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(港|hk|hong\\s?kong|🇭🇰)", exclude-filter: '(?i)(?:0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Hong_Kong.png"}
-  - {name: 新加坡节点, type: smart, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(新加坡|🇸🇬|singapore|(\\bSG(\\d+)?\\b))", exclude-filter: '(?i)(?:0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Singapore.png"}
-  - {name: 日本节点, type: smart, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(日本|🇯🇵|japan|(\\bJP(\\d+)?\\b))", exclude-filter: '(?i)(?:0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Japan.png"}
-  - {name: 美国节点, type: smart, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(美国|🇺🇸|united\\s?states|america|(\\bUS(\\d+)?\\b)|(\\bUSA(\\d+)?\\b))", exclude-filter: '(?i)(?:plus|俄罗斯|russia|澳|australia|(\baus(\d+)?\b)|0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/United_States.png"}
-  - {name: 台湾节点, type: smart, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(台湾|台北|🇹🇼|taiwan|(\\bTW(\\d+)?\\b))", exclude-filter: '(?i)(?:0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Taiwan.png"}
-  - {name: 韩国节点, type: smart, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(韩国|首尔|🇰🇷|korea|(\\bKR(\\d+)?\\b))", exclude-filter: '(?i)(?:0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Korea.png"}
-  - {name: 欧洲节点, type: smart, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(欧洲|英国|德国|法国|荷兰|西班牙|意大利|瑞典|挪威|波兰|葡萄牙|瑞士|奥地利|比利时|丹麦|芬兰|希腊|匈牙利|爱尔兰|乌克兰|土耳其|罗马尼亚|保加利亚|🇦🇹|🇧🇪|🇧🇬|🇭🇷|🇨🇾|🇨🇿|🇩🇰|🇪🇪|🇫🇮|🇫🇷|🇩🇪|🇬🇷|🇭🇺|🇮🇸|🇮🇪|🇮🇹|🇽🇰|🇱🇻|🇱🇮|🇱🇹|🇱🇺|🇲🇹|🇲🇩|🇲🇨|🇲🇪|🇳🇱|🇲🇰|🇳🇴|🇵🇱|🇵🇹|🇷🇴|🇷🇺|🇸🇲|🇷🇸|🇸🇰|🇸🇮|🇪🇸|🇸🇪|🇨🇭|🇹🇷|🇺🇦|🇬🇧|🇻🇦|🇦🇱|🇦🇩|🇧🇾|Germany|France|Netherlands|Spain|Italy|Sweden|Norway|Poland|Portugal|Switzerland|Ireland|Ukraine|United\\s?Kingdom|(\\bUK(\\d+)?\\b)|(\\bGB(\\d+)?\\b)|(\\bEU(\\d+)?\\b))", exclude-filter: '(?i)(?:剩余|到期|官网|Expire|Traffic|Sync|0倍|0\.1倍|0\.01倍|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/EU.png"}
-  - {name: 其他地区, type: smart, include-all: true, exclude-filter: '(?i)(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(马来西亚|越南|澳大利亚|新西兰|泰国|印尼|菲律宾|印度|巴西|阿联酋|迪拜|沙特|南非|加拿大|墨西哥|阿根廷|智利|🇲🇾|🇻🇳|🇦🇺|🇳🇿|🇹🇭|🇮🇩|🇵🇭|🇮🇳|🇧🇷|🇦🇪|🇸🇦|🇿🇦|🇨🇦|🇲🇽|🇦🇷|🇨🇱|Malaysia|Vietnam|Australia|Thailand|Indonesia|Philippines|India|Brazil|Canada|Mexico)", icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/World.png"}
+  - {name: 香港节点, type: smart, use-lightgbm: true, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(港|hk|hong\\s?kong|🇭🇰)", exclude-filter: '(?i)(?:0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Hong_Kong.png"}
+  - {name: 新加坡节点, type: smart, use-lightgbm: true, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(新加坡|🇸🇬|singapore|(\\bSG(\\d+)?\\b))", exclude-filter: '(?i)(?:0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Singapore.png"}
+  - {name: 日本节点, type: smart, use-lightgbm: true, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(日本|🇯🇵|japan|(\\bJP(\\d+)?\\b))", exclude-filter: '(?i)(?:0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Japan.png"}
+  - {name: 美国节点, type: smart, use-lightgbm: true, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(美国|🇺🇸|united\\s?states|america|(\\bUS(\\d+)?\\b)|(\\bUSA(\\d+)?\\b))", exclude-filter: '(?i)(?:plus|俄罗斯|russia|澳|australia|(\baus(\d+)?\b)|0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/United_States.png"}
+  - {name: 台湾节点, type: smart, use-lightgbm: true, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(台湾|台北|🇹🇼|taiwan|(\\bTW(\\d+)?\\b))", exclude-filter: '(?i)(?:0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Taiwan.png"}
+  - {name: 韩国节点, type: smart, use-lightgbm: true, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(韩国|首尔|🇰🇷|korea|(\\bKR(\\d+)?\\b))", exclude-filter: '(?i)(?:0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Korea.png"}
+  - {name: 欧洲节点, type: smart, use-lightgbm: true, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(欧洲|英国|德国|法国|荷兰|西班牙|意大利|瑞典|挪威|波兰|葡萄牙|瑞士|奥地利|比利时|丹麦|芬兰|希腊|匈牙利|爱尔兰|乌克兰|土耳其|罗马尼亚|保加利亚|🇦🇹|🇧🇪|🇧🇬|🇭🇷|🇨🇾|🇨🇿|🇩🇰|🇪🇪|🇫🇮|🇫🇷|🇩🇪|🇬🇷|🇭🇺|🇮🇸|🇮🇪|🇮🇹|🇽🇰|🇱🇻|🇱🇮|🇱🇹|🇱🇺|🇲🇹|🇲🇩|🇲🇨|🇲🇪|🇳🇱|🇲🇰|🇳🇴|🇵🇱|🇵🇹|🇷🇴|🇷🇺|🇸🇲|🇷🇸|🇸🇰|🇸🇮|🇪🇸|🇸🇪|🇨🇭|🇹🇷|🇺🇦|🇬🇧|🇻🇦|🇦🇱|🇦🇩|🇧🇾|Germany|France|Netherlands|Spain|Italy|Sweden|Norway|Poland|Portugal|Switzerland|Ireland|Ukraine|United\\s?Kingdom|(\\bUK(\\d+)?\\b)|(\\bGB(\\d+)?\\b)|(\\bEU(\\d+)?\\b))", exclude-filter: '(?i)(?:剩余|到期|官网|Expire|Traffic|Sync|0倍|0\.1倍|0\.01倍|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/EU.png"}
+  - {name: 其他地区, type: smart, use-lightgbm: true, include-all: true, exclude-filter: '(?i)(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(马来西亚|越南|澳大利亚|新西兰|泰国|印尼|菲律宾|印度|巴西|阿联酋|迪拜|沙特|南非|加拿大|墨西哥|阿根廷|智利|🇲🇾|🇻🇳|🇦🇺|🇳🇿|🇹🇭|🇮🇩|🇵🇭|🇮🇳|🇧🇷|🇦🇪|🇸🇦|🇿🇦|🇨🇦|🇲🇽|🇦🇷|🇨🇱|Malaysia|Vietnam|Australia|Thailand|Indonesia|Philippines|India|Brazil|Canada|Mexico)", icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/World.png"}
 
   # ---------- 特殊用途 ----------
   # 注意：url-test 只测延迟，不测流媒体解锁。
@@ -388,6 +396,8 @@ rules:
   #   流量丢进 Google 代理组，纯属白烧机场流量。按 ACL4SSR「GoogleCN→DIRECT」
   #   的同款思路改直连。
   - RULE-SET,google_asn_cn,DIRECT,no-resolve
+  - DOMAIN-SUFFIX,github.com,GitHub智能
+  - DOMAIN-SUFFIX,githubusercontent.com,GitHub智能
   # ★ 修正：github_domain 原来排在下面第 09 节，被 microsoft_domain 抢先命中。
   #   geosite 的 microsoft 分类里包含 github（GitHub 是微软的），而 Microsoft 组
   #   首选是 DIRECT——实测内核日志：
@@ -396,11 +406,11 @@ rules:
   #   也就是说 github.com / raw.githubusercontent.com 一直被直连，你写的
   #   github_domain→节点选择 从来没生效过，连带所有规则集更新都在直连硬撞墙。
   #   GitHub 必须提到 microsoft_domain 之前。
-  - DOMAIN-SUFFIX,release-assets.githubusercontent.com,节点选择
-  - DOMAIN-SUFFIX,github-releases.githubusercontent.com,节点选择
-  - DOMAIN-SUFFIX,objects.githubusercontent.com,节点选择
-  - DOMAIN-SUFFIX,codeload.github.com,节点选择
-  - RULE-SET,github_domain,节点选择
+  - DOMAIN-SUFFIX,release-assets.githubusercontent.com,GitHub智能
+  - DOMAIN-SUFFIX,github-releases.githubusercontent.com,GitHub智能
+  - DOMAIN-SUFFIX,objects.githubusercontent.com,GitHub智能
+  - DOMAIN-SUFFIX,codeload.github.com,GitHub智能
+  - RULE-SET,github_domain,GitHub智能
   - RULE-SET,microsoft_domain,Microsoft
   - RULE-SET,onedrive_domain,Microsoft
   # ★ 修正：apple_cn_domain 原来排在 apple_domain 之后。
@@ -480,6 +490,16 @@ rules:
 #   图标（Koolson/Qure）也一并换成了 CDN，加载不再走代理。
 # =====================================================================
 rule-providers:
+  # 覆盖 Clash Party 合并订阅时保留的同名下载源，不添加广告拦截规则。
+  apple-cn: { <<: *domain, path: "./ruleset/apple-cn.mrs", url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple-cn.mrs" }
+  awavenue-ads: { <<: *domain, path: "./ruleset/awavenue-ads.mrs", url: "https://fastly.jsdelivr.net/gh/TG-Twilight/AWAvenue-Ads-Rule@main/Filters/AWAvenue-Ads-Rule-Clash.mrs" }
+  category-ads-all: { <<: *domain, path: "./ruleset/category-ads-all.mrs", url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ads-all.mrs" }
+  cn: { <<: *domain, path: "./ruleset/cn.mrs", url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/cn.mrs" }
+  cn-ip: { <<: *ip, path: "./ruleset/cn-ip.mrs", url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/cn.mrs" }
+  google: { <<: *domain, path: "./ruleset/google.mrs", url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google.mrs" }
+  private: { <<: *domain, path: "./ruleset/private.mrs", url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/private.mrs" }
+  steam@cn: { <<: *domain, path: "./ruleset/steam@cn.mrs", url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/steam@cn.mrs" }
+  tiktok: { <<: *domain, path: "./ruleset/tiktok.mrs", url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/tiktok.mrs" }
   # 本地域名列表，无须额外下载。
   daily_cn:
     type: inline
