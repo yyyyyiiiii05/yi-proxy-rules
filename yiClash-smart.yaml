@@ -1,0 +1,659 @@
+# =====================================================================
+# yiClash Windows · 需要支持 Smart 的 Mihomo 内核。
+# 节点由客户端合并。手机仍使用 yiClash.yaml。
+# 自动选择和八个地区组使用 Smart，Netflix自动保留延迟优选。
+# =====================================================================
+
+
+# ---------------------------------------------------------------------
+# （订阅锚点 PProviders 已删除 —— 本文件不再内置订阅，节点由 App 节点库注入）
+# ---------------------------------------------------------------------
+
+rule-anchor:
+  # size-limit：单文件 5MB 护栏（单位字节，默认 0 不限）。iOS 网络扩展内存上限很紧，
+  # 防止上游清单异常膨胀把扩展挤爆、被系统杀进程；正常清单远小于此值。
+  domain: &domain {type: http, interval: 86400, behavior: domain, format: mrs, size-limit: 5000000}
+  ip: &ip {type: http, interval: 86400, behavior: ipcidr, format: mrs, size-limit: 5000000}
+  class: &class {type: http, interval: 86400, behavior: classical, format: text, size-limit: 5000000}
+
+
+# ---------------------------------------------------------------------
+# 基础设置（沿用移动端共用参数）
+# ---------------------------------------------------------------------
+global-ua: clash.meta
+mode: rule
+log-level: warning                # ★ iOS 修正：info 级别日志在移动端白耗 I/O，排障时再临时调回
+
+ipv6: false                       # 蜂窝/Wi-Fi 一般无 IPv6 出口，关掉省流量也省 AAAA 查询
+allow-lan: false
+unified-delay: true
+tcp-concurrent: true
+# global-client-fingerprint 已被 mihomo v1.19.33 移除，写了会报错，故删除。
+# 三个机场的节点各自都带 client-fingerprint，不需要全局兜底。
+
+find-process-mode: off            # iOS 沙盒内拿不到进程信息，开了纯属浪费
+                                  # 注意本内核只接受 always / strict / off，match 会导致加载失败
+keep-alive-idle: 600
+keep-alive-interval: 30
+
+# 注意：mixed-port / external-controller / external-ui / tun 均由 Clash Mi 自行管理，
+#      配置文件里写了会被忽略甚至冲突，所以这里全部省略。
+
+profile:
+  store-selected: true            # 记住手动选择的节点，切后台回来不用重选
+  store-fake-ip: true
+
+
+# ---------------------------------------------------------------------
+# GEO 数据库
+# ---------------------------------------------------------------------
+geodata-mode: false
+geodata-loader: memconservative   # ★ iOS 修正：网络扩展内存上限很紧，省内存模式防止被系统杀进程
+geo-auto-update: true
+geo-update-interval: 168          # ★ 48h→每周：geoip CN 数据变化很慢，没必要两天一更
+geox-url:                         # ★ 全部换成 jsdelivr 直连镜像（release 分支，实测 200），
+                                  #   mmdb 用于 DNS 和 GEOIP 国内地址判断。
+  geosite: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geosite.dat"
+  geoip: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip-lite.dat"
+  mmdb: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip-lite.metadb"
+  asn: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/GeoLite2-ASN.mmdb"
+
+
+# ---------------------------------------------------------------------
+# 流量嗅探
+# ---------------------------------------------------------------------
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: false   # ★ 性能修正：true 会按嗅探结果改写目标地址并重路由，
+                                    #   部分 App（尤其带 CDN 调度的）会因此卡住。
+                                    #   嗅探只用于规则匹配，不改写目标更稳。
+    TLS:
+      ports: [443, 8443]
+    # ★ 去掉 QUIC 嗅探：fake-ip 模式下 App 基本都带域名连接，QUIC 嗅探收益很小，
+    #   白耗 CPU 和首包时间；纯 IP 的 QUIC 流量会落到 IP 规则/MATCH 兜底，不影响分流。
+  skip-domain:
+    - "Mijia Cloud"
+    - "dlg.io.mi.com"
+    - "+.push.apple.com"          # iOS 推送不能嗅探，否则 APNs 会断
+    - "+.apple.com"
+    - "+.mzstatic.com"
+    - "+.icloud.com"
+    - "+.wechat.com"
+    - "+.qpic.cn"
+    - "+.qq.com"
+    - "+.wechatapp.com"
+
+
+# ---------------------------------------------------------------------
+# DNS
+# ---------------------------------------------------------------------
+dns:
+  enable: true
+  ipv6: false
+  prefer-h3: false                # ★ 性能修正：H3/QUIC 在蜂窝网和部分 Wi-Fi 下常被掐，
+                                  #   DNS 一超时就是全局卡。DoH 走普通 HTTPS 更稳。
+  respect-rules: true
+  cache-algorithm: arc             # ★ 性能：DNS 缓存用 ARC 自适应算法，命中率比默认 LRU 更高
+  direct-nameserver:
+    - https://doh.pub/dns-query
+    - https://dns.alidns.com/dns-query
+  direct-nameserver-follow-policy: false
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  proxy-server-nameserver:        # ★ 性能修正：机场节点域名用国内普通 DNS 解析即可，
+    - 223.5.5.5                   #   原来走 quic://alidns，QUIC 被掐时连节点域名都解析不出，
+    - 119.29.29.29                #   整个代理直接瘫痪。这里绝不能依赖代理自身。
+  nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+    - https://doh.pub/dns-query   # ★ 去掉 quic://alidns，保留 UDP + DoH 双保险
+  nameserver-policy:
+    'rule-set:cn_domain':
+      - 223.5.5.5
+      - 119.29.29.29
+    'rule-set:daily_cn':
+      - 223.5.5.5
+      - 119.29.29.29
+  fallback:
+    - https://8.8.8.8/dns-query
+    - https://1.1.1.1/dns-query
+  fallback-filter:
+    geoip: true
+    geoip-code: CN
+    # 注意：不要在这里加 geosite。官方文档标注该字段已废弃，且语义是"列表内域名视为已污染、
+    #   只用 fallback 解析"，写 cn 会把全部国内域名送去 8.8.8.8/1.1.1.1，效果正好相反。
+    #   国内域名用国内 DNS 这件事已由上面 nameserver-policy 的 rule-set:cn_domain 完成。
+    ipcidr:
+      - 240.0.0.0/4
+
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter-mode: blacklist
+  fake-ip-filter:
+    - rule-set:fakeip_filter_domain
+    - rule-set:game_cn_domain
+    - rule-set:bank_cn_domain
+    - rule-set:wechat_domain
+    - rule-set:ai_cn_domain
+    - rule-set:NetEaseMusic_domain
+    - rule-set:fcm_domain
+    - rule-set:alibaba_domain
+    - rule-set:media_cn_domain
+    - rule-set:xiaomi_domain
+    - rule-set:steam_cn_domain
+    - rule-set:pt_cn_domain
+    - rule-set:public-tracker_domain
+    - rule-set:115_domain
+    - rule-set:aliyun_domain
+    - rule-set:direct_domain
+    - rule-set:apple_cn_domain
+    - rule-set:apple_firmware_domain
+    - rule-set:iptv_domain
+    - rule-set:daily_cn
+    - rule-set:private_domain
+    - rule-set:cn_domain
+
+
+# =====================================================================
+#  本文件不含节点与订阅 —— proxies / proxy-providers 两个键都不存在。
+#  节点来自 App 节点库：配置中心 ⊕ → 创建配置 → 先选节点来源，再选本规则。
+#  下面的策略组用 include-all: true 收节点；App 合成时把选中的节点来源
+#  平铺进 proxies 并改写为 include-all-proxies（include-all 两种形态都收）。
+#  原来在 provider 层的信息节点过滤，已下沉到每个 include-all 组的
+#  exclude-filter（与原有的倍率过滤合并成一个大交替）。
+# =====================================================================
+
+
+# =====================================================================
+# 策略组层 —— 分区正则已按 135 个真实节点名校准
+# =====================================================================
+proxy-groups:
+  # 12 个自动/分区组全部 include-all: true（App 合成时改写为平铺 proxies），
+  # 每个组的 exclude-filter 里都带了信息节点过滤（群|官网|到期|流量|日期…），
+  # 因为无节点版没有 provider 层过滤，机场的「剩余流量 / 到期时间」节点
+  # 只能靠组级 exclude-filter 拦住；分区组原有的倍率过滤（0倍|2x|plus…）
+  # 已与信息过滤合并成同一个交替表达式。
+  # 历史教训（保留备查）：曾在 proxies 里手写「直连」节点 + include-all，
+  #   它被塞进每个组且排在队首，url-test 冷启动时 194 条连接全部走了直连。
+  #   现在本文件没有任何手写节点，需要直连的地方由 rules 显式写 DIRECT。
+  # ---------- 主入口 ----------
+  - {name: 节点选择, type: select, proxies: [自动选择, 故障转移, 香港节点, 新加坡节点, 日本节点, 美国节点, 台湾节点, 韩国节点, 欧洲节点, 其他地区, 所有节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Proxy.png"}
+  - {name: 所有节点, type: select, include-all: true, exclude-filter: '(?i)(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Available.png"}
+
+  # 自动选择使用 Smart 综合选路；故障转移按列表顺序优先使用探测可用的节点。
+  # 内核日志显示今天 oh-node.com 系列节点大面积超时，多一个 fallback 组能明显减少卡死。
+  # ★ 2026-11-27：自动选择/故障转移的 exclude-filter 加上「家宽」和 ≥1.5x 高倍率。
+  #   起因：规则模式下 GitHub 下载很慢——url-test 只测延迟不测吞吐，自动选择
+  #   挑中了延迟最低的「台湾[2.4x]-家宽1」，家宽带宽小还是 2.4 倍率；手动切
+  #   「美国[1.3x]-优化A2」后实测 5MB/s。家宽节点仍保留在「所有节点」和地区组里可手选。
+  - {name: 自动选择, type: smart, include-all: true, exclude-filter: '(?i)(?:家宽|0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', interval: 600, lazy: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, hidden: true, icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Auto.png"}
+  - {name: 故障转移, type: fallback, include-all: true, exclude-filter: '(?i)(?:家宽|0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', interval: 600, lazy: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, hidden: true, icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Available.png"}
+
+  # ---------- 业务分组 ----------
+  - {name: 人工智能, type: select, proxies: [节点选择, 美国节点, 新加坡节点, 日本节点, 香港节点, 自动选择, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Want_Want_Letter.png"}
+  - {name: Youtube, type: select, proxies: [节点选择, 香港节点, 新加坡节点, 美国节点, 日本节点, 台湾节点, 韩国节点, 欧洲节点, 其他地区, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/YouTube.png"}
+  - {name: Netflix, type: select, proxies: [Netflix自动, 节点选择, 新加坡节点, 日本节点, 美国节点, 香港节点, 台湾节点, 韩国节点, 欧洲节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Netflix.png"}
+  - {name: TikTok, type: select, proxies: [节点选择, 日本节点, 新加坡节点, 美国节点, 韩国节点, 台湾节点, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/TikTok.png"}
+  - {name: Spotify, type: select, proxies: [节点选择, 香港节点, 新加坡节点, 日本节点, 美国节点, 台湾节点, 韩国节点, 欧洲节点, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Spotify.png"}
+  - {name: 国外媒体, type: select, proxies: [节点选择, 香港节点, 新加坡节点, 美国节点, 日本节点, 台湾节点, 韩国节点, 欧洲节点, 其他地区, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/GlobalMedia.png"}
+  - {name: Telegram, type: select, proxies: [节点选择, 新加坡节点, 日本节点, 美国节点, 香港节点, 韩国节点, 欧洲节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Telegram.png"}
+  - {name: Google, type: select, proxies: [节点选择, 香港节点, 新加坡节点, 日本节点, 美国节点, 韩国节点, 欧洲节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Google.png"}
+  - {name: Apple, type: select, proxies: [DIRECT, 节点选择, 香港节点, 新加坡节点, 日本节点, 美国节点, 欧洲节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Apple.png"}
+  - {name: Microsoft, type: select, proxies: [DIRECT, 节点选择, 香港节点, 新加坡节点, 日本节点, 美国节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Microsoft.png"}
+  - {name: BiliBili, type: select, proxies: [DIRECT, 香港节点, 台湾节点, 节点选择], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/bilibili.png"}
+  - {name: GLOBAL, type: select, proxies: [节点选择, 自动选择, 故障转移, 所有节点, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Global.png"}
+
+  # ---------- 分区组（hidden，只作为上面各组的候选）----------
+  # 修正点：
+  #   1. 美国组旗帜码原来写成 🇺🇲（美属小 outlying 群岛），实际节点用的是 🇺🇸，靠英文文本才侥幸匹配上
+  #   2. 欧洲组原来只列旗帜 emoji，不含任何中英文地区词，一旦订阅不带旗帜就全丢
+  #   3. 欧洲组新增 exclude-filter：Kitty 的信息节点前缀恰好是 🇦🇱(阿尔巴尼亚)，
+  #      万一 provider filter 失效，信息节点会被欧洲组收进去，这里做二次兜底
+  #   4. 新增「其他地区」组：实测马来西亚×2、越南×3、澳大利亚×1 共 6 个节点
+  #      原来进不了任何分区组，只能去「所有节点」里手翻
+  #   5. 倍率正则修正（2026-11-27）：原 2x 匹配不到 2.4x（台湾家宽漏放进台湾组），
+  #      原 3x 会误伤 1.3x（「美国[1.3x]-优化A2」一直被美国组排除在外）。
+  #      改为带前置边界的 (^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x，Go 正则不支持环视故用此写法。
+  - {name: 香港节点, type: smart, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(港|hk|hong\\s?kong|🇭🇰)", exclude-filter: '(?i)(?:0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Hong_Kong.png"}
+  - {name: 新加坡节点, type: smart, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(新加坡|🇸🇬|singapore|(\\bSG(\\d+)?\\b))", exclude-filter: '(?i)(?:0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Singapore.png"}
+  - {name: 日本节点, type: smart, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(日本|🇯🇵|japan|(\\bJP(\\d+)?\\b))", exclude-filter: '(?i)(?:0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Japan.png"}
+  - {name: 美国节点, type: smart, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(美国|🇺🇸|united\\s?states|america|(\\bUS(\\d+)?\\b)|(\\bUSA(\\d+)?\\b))", exclude-filter: '(?i)(?:plus|俄罗斯|russia|澳|australia|(\baus(\d+)?\b)|0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/United_States.png"}
+  - {name: 台湾节点, type: smart, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(台湾|台北|🇹🇼|taiwan|(\\bTW(\\d+)?\\b))", exclude-filter: '(?i)(?:0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Taiwan.png"}
+  - {name: 韩国节点, type: smart, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(韩国|首尔|🇰🇷|korea|(\\bKR(\\d+)?\\b))", exclude-filter: '(?i)(?:0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Korea.png"}
+  - {name: 欧洲节点, type: smart, include-all: true, interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(欧洲|英国|德国|法国|荷兰|西班牙|意大利|瑞典|挪威|波兰|葡萄牙|瑞士|奥地利|比利时|丹麦|芬兰|希腊|匈牙利|爱尔兰|乌克兰|土耳其|罗马尼亚|保加利亚|🇦🇹|🇧🇪|🇧🇬|🇭🇷|🇨🇾|🇨🇿|🇩🇰|🇪🇪|🇫🇮|🇫🇷|🇩🇪|🇬🇷|🇭🇺|🇮🇸|🇮🇪|🇮🇹|🇽🇰|🇱🇻|🇱🇮|🇱🇹|🇱🇺|🇲🇹|🇲🇩|🇲🇨|🇲🇪|🇳🇱|🇲🇰|🇳🇴|🇵🇱|🇵🇹|🇷🇴|🇷🇺|🇸🇲|🇷🇸|🇸🇰|🇸🇮|🇪🇸|🇸🇪|🇨🇭|🇹🇷|🇺🇦|🇬🇧|🇻🇦|🇦🇱|🇦🇩|🇧🇾|Germany|France|Netherlands|Spain|Italy|Sweden|Norway|Poland|Portugal|Switzerland|Ireland|Ukraine|United\\s?Kingdom|(\\bUK(\\d+)?\\b)|(\\bGB(\\d+)?\\b)|(\\bEU(\\d+)?\\b))", exclude-filter: '(?i)(?:剩余|到期|官网|Expire|Traffic|Sync|0倍|0\.1倍|0\.01倍|traffic|plus|wcloud|(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG))))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/EU.png"}
+  - {name: 其他地区, type: smart, include-all: true, exclude-filter: '(?i)(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', interval: 600, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(马来西亚|越南|澳大利亚|新西兰|泰国|印尼|菲律宾|印度|巴西|阿联酋|迪拜|沙特|南非|加拿大|墨西哥|阿根廷|智利|🇲🇾|🇻🇳|🇦🇺|🇳🇿|🇹🇭|🇮🇩|🇵🇭|🇮🇳|🇧🇷|🇦🇪|🇸🇦|🇿🇦|🇨🇦|🇲🇽|🇦🇷|🇨🇱|Malaysia|Vietnam|Australia|Thailand|Indonesia|Philippines|India|Brazil|Canada|Mexico)", icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/World.png"}
+
+  # ---------- 特殊用途 ----------
+  # 注意：url-test 只测延迟，不测流媒体解锁。
+  # 这个组选出来的节点不保证能看 Netflix，真要按解锁分流得靠专门的检测脚本。
+  - {name: Netflix自动, type: url-test, include-all: true, exclude-filter: '(?i)(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', tolerance: 50, interval: 1800, lazy: true, hidden: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, filter: "(?i)(新加坡|日本|美国|🇸🇬|🇯🇵|🇺🇸|singapore|japan|united\\s?states)", icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Netflix.png"}
+
+
+# =====================================================================
+# 规则层 —— 只写「流量特征 → 策略组名」
+# 顺序即优先级，自上而下第一条命中即停
+# =====================================================================
+rules:
+  # ---------- 00. 本机 / 局域网 / 保留地址 ----------
+  # 原配置把 private_ip 放在最末尾，这里提到最前，避免内网流量白跑一遍规则链
+  - DOMAIN-SUFFIX,local,DIRECT
+  - DOMAIN-SUFFIX,localhost,DIRECT
+  - DOMAIN-SUFFIX,lan,DIRECT
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - IP-CIDR,224.0.0.0/4,DIRECT,no-resolve
+  - IP-CIDR,0.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR6,::1/128,DIRECT,no-resolve
+  - IP-CIDR6,fe80::/10,DIRECT,no-resolve
+
+  # 先处理已知 IP，避免为未匹配的海外域名提前触发 DNS 查询。
+  - RULE-SET,private_ip,DIRECT,no-resolve
+
+  # 微信、支付、扫码出行与日常服务共用国内 DNS 和真实 IP。
+  - RULE-SET,daily_cn,DIRECT
+  - RULE-SET,wechat_domain,DIRECT
+  - RULE-SET,wechat_asn,DIRECT,no-resolve
+
+
+  # ---------- 01. 机场订阅 / 面板 / 规则集基础设施 ----------
+  # 订阅更新和规则集下载绝不能走代理，否则节点一挂就再也拉不到订阅
+  - DOMAIN-SUFFIX,tohno-1.top,DIRECT          # Kitty 订阅
+  - DOMAIN-SUFFIX,kitty.fo,DIRECT             # Kitty 官网
+  - DOMAIN-SUFFIX,xm-pass.one,DIRECT          # 顺畅网络订阅
+  - DOMAIN-SUFFIX,jsdelivr.net,DIRECT         # 规则集/图标 CDN（fastly 与 testingcf 端点都直连可达）
+
+  # ---------- 02. Windows / 硬件厂商遥测与更新 ----------
+  # 来自今天的内核日志：这些原本落到 MATCH 兜底走了代理，白耗机场流量
+  - DOMAIN,activity.windows.com,DIRECT
+  - DOMAIN-SUFFIX,msftconnecttest.com,DIRECT
+  - DOMAIN-SUFFIX,msftncsi.com,DIRECT
+  - DOMAIN,rog-live-service.asus.com,DIRECT   # ROG 灯效/驱动服务（你是华硕用户，日志里它超时了）
+  - DOMAIN-SUFFIX,dlcdnets.asus.com,DIRECT    # 华硕下载 CDN
+
+  # 国内服务优先，保留 B 站国内外入口的独立选择。
+  - RULE-SET,biliintl_domain,节点选择
+  - RULE-SET,BiliBili_domain,BiliBili
+  - RULE-SET,BiliBili_ip,BiliBili,no-resolve
+  - RULE-SET,cn_ip,DIRECT,no-resolve
+  - RULE-SET,bank_cn_domain,DIRECT
+  - RULE-SET,alibaba_domain,DIRECT
+  - RULE-SET,aliyun_domain,DIRECT
+  - RULE-SET,direct_domain,DIRECT
+  - RULE-SET,media_cn_domain,DIRECT
+  - RULE-SET,NetEaseMusic_domain,DIRECT
+  - RULE-SET,NetEaseMusic_ip,DIRECT,no-resolve
+  - RULE-SET,iptv_domain,DIRECT
+  - RULE-SET,115_domain,DIRECT
+  - RULE-SET,xiaomi_domain,DIRECT
+  - RULE-SET,pt_cn_domain,DIRECT
+  - RULE-SET,public-tracker_domain,DIRECT
+  - RULE-SET,ifast_domain,DIRECT
+  - RULE-SET,private_domain,DIRECT
+  # ---------- 04. 人工智能 ----------
+  # ★ 修正：ai_cn_domain 原来排在 ai_domain 之后。
+  #   ai_domain(Lanlan13-14 的 ai.mrs) 含国内 AI，会先命中并把豆包/通义/文心/Kimi/DeepSeek
+  #   全部送去代理。国内 AI 直连必须放在最前面。
+  - RULE-SET,ai_cn_domain,DIRECT
+  - DOMAIN-SUFFIX,qoder.com,人工智能
+  - DOMAIN-SUFFIX,chatgpt.com,人工智能
+  - DOMAIN-SUFFIX,oaistatic.com,人工智能
+  - DOMAIN-SUFFIX,oaiusercontent.com,人工智能
+  - RULE-SET,anthropic_domain,人工智能
+  - RULE-SET,openai_domain,人工智能
+  - RULE-SET,ai!cn_domain,人工智能
+  - RULE-SET,ai_domain,人工智能
+  # ★ 2026-11-18 补充：category-ai-!cn 上游清单实测不含以下 AI 音乐/视频生成与新兴工具，
+  #   原来掉到 gfw/geolocation-!cn 兜底进「节点选择」。收进人工智能组便于统一切换节点。
+  #   组默认首选仍是节点选择，日常行为不变。内联写法，不新增 provider。
+  - DOMAIN-SUFFIX,character.ai,人工智能
+  - DOMAIN-SUFFIX,suno.com,人工智能
+  - DOMAIN-SUFFIX,udio.com,人工智能
+  - DOMAIN-SUFFIX,stability.ai,人工智能
+  - DOMAIN-SUFFIX,leonardo.ai,人工智能
+  - DOMAIN-SUFFIX,runwayml.com,人工智能
+  - DOMAIN-SUFFIX,pika.art,人工智能
+  - DOMAIN-SUFFIX,heygen.com,人工智能
+  - DOMAIN-SUFFIX,genspark.ai,人工智能
+  - DOMAIN-SUFFIX,gamma.app,人工智能
+  - DOMAIN-SUFFIX,ideogram.ai,人工智能
+  - DOMAIN-SUFFIX,krea.ai,人工智能
+  # ★ 2026-11-21 补：Gemini/AI Studio 原本落 Google 组、Copilot 落 Microsoft 组
+  #   （Microsoft 默认直连，Copilot 国内直连打不开）、Grok 原本掉 gfw 兜底。
+  #   统一收进人工智能组，跟 ChatGPT/Claude 用同一套节点切换。
+  #   与 category-ai-!cn 若有重叠也无妨，同组先命中即停。
+  - DOMAIN-SUFFIX,gemini.google.com,人工智能
+  - DOMAIN-SUFFIX,aistudio.google.com,人工智能
+  - DOMAIN-SUFFIX,copilot.microsoft.com,人工智能
+  - DOMAIN-SUFFIX,x.ai,人工智能
+  - DOMAIN-SUFFIX,grok.com,人工智能
+
+  # ---------- 05. 流媒体 ----------
+  - RULE-SET,youtube_domain,Youtube
+  - RULE-SET,netflix_domain,Netflix
+  - RULE-SET,netflix_ip,Netflix,no-resolve
+  - DOMAIN-SUFFIX,instagram.com,国外媒体
+  - DOMAIN-SUFFIX,cdninstagram.com,国外媒体
+  - DOMAIN-SUFFIX,ig.me,国外媒体
+  - RULE-SET,tiktok_domain,TikTok
+  - RULE-SET,spotify_domain,Spotify
+  - RULE-SET,disney_domain,国外媒体
+  - RULE-SET,hbo_domain,国外媒体
+  - RULE-SET,primevideo_domain,国外媒体
+  - RULE-SET,twitch_domain,国外媒体
+  - RULE-SET,emby_domain,国外媒体
+  - RULE-SET,emby_ip,国外媒体,no-resolve
+  - RULE-SET,TVB_domain,国外媒体
+  - RULE-SET,porn_domain,国外媒体
+  - RULE-SET,bahamut_domain,台湾节点
+
+  # ---------- 06. 社交与通讯 ----------
+  - RULE-SET,telegram_domain,Telegram
+  - RULE-SET,telegram_ip,Telegram,no-resolve
+  - RULE-SET,facebook_domain,节点选择
+  - RULE-SET,facebook_ip,节点选择,no-resolve
+  - RULE-SET,whatsapp_domain,节点选择
+  - RULE-SET,threads_domain,节点选择
+  - RULE-SET,meta_domain,节点选择
+  # ★ 新增：原配置只有 twitter_ip 而没有域名规则，x.com/twitter.com 会一路掉到
+  #   gfw_domain 兜底。用内联域名规则补上，不新增 provider（避免 404 风险）
+  - DOMAIN-SUFFIX,x.com,节点选择
+  - DOMAIN-SUFFIX,twitter.com,节点选择
+  - DOMAIN-SUFFIX,twimg.com,节点选择
+  - DOMAIN-SUFFIX,t.co,节点选择
+  - DOMAIN-SUFFIX,pscp.tv,节点选择
+  - RULE-SET,twitter_ip,节点选择,no-resolve
+  - RULE-SET,line_domain,节点选择
+  - RULE-SET,discord_domain,节点选择
+  - RULE-SET,discord_asn,节点选择,no-resolve
+  - RULE-SET,signal_domain,节点选择
+  - RULE-SET,talkatone_domain,节点选择
+  - RULE-SET,talkatone_ip,节点选择,no-resolve
+
+  # ---------- 07. 核心互联网服务 ----------
+  - RULE-SET,google_domain,Google
+  - RULE-SET,fcm_domain,Google
+  - RULE-SET,google_ip,Google,no-resolve
+  # ★ 2026-11-21 已核实：AS24424 = Google China（北京固湘信息技术，ASN 名 GOOGLECN），
+  #   段内是谷歌中国边缘节点（googleapis.cn 一类），国内直连可达。原写法把这些纯 IP
+  #   流量丢进 Google 代理组，纯属白烧机场流量。按 ACL4SSR「GoogleCN→DIRECT」
+  #   的同款思路改直连。
+  - RULE-SET,google_asn_cn,DIRECT,no-resolve
+  # ★ 修正：github_domain 原来排在下面第 09 节，被 microsoft_domain 抢先命中。
+  #   geosite 的 microsoft 分类里包含 github（GitHub 是微软的），而 Microsoft 组
+  #   首选是 DIRECT——实测内核日志：
+  #     mihomo --> raw.githubusercontent.com:443 match RuleSet(microsoft_domain) using Microsoft[直连]
+  #     [Provider] openai_domain pull error: ... EOF
+  #   也就是说 github.com / raw.githubusercontent.com 一直被直连，你写的
+  #   github_domain→节点选择 从来没生效过，连带所有规则集更新都在直连硬撞墙。
+  #   GitHub 必须提到 microsoft_domain 之前。
+  - DOMAIN-SUFFIX,release-assets.githubusercontent.com,节点选择
+  - DOMAIN-SUFFIX,github-releases.githubusercontent.com,节点选择
+  - DOMAIN-SUFFIX,objects.githubusercontent.com,节点选择
+  - DOMAIN-SUFFIX,codeload.github.com,节点选择
+  - RULE-SET,github_domain,节点选择
+  - RULE-SET,microsoft_domain,Microsoft
+  - RULE-SET,onedrive_domain,Microsoft
+  # ★ 修正：apple_cn_domain 原来排在 apple_domain 之后。
+  #   虽然「苹果服务」组默认首选项是直连（勉强兜住），但你一旦手动切到节点，
+  #   中国区 iCloud / App Store 就会走代理，导致登录态异常和下载失败。
+  - RULE-SET,apple_cn_domain,DIRECT
+  - RULE-SET,apple_firmware_domain,Apple
+  - RULE-SET,appleTV_domain,Apple
+  - RULE-SET,apple_domain,Apple
+
+  # ---------- 08. 游戏 ----------
+  # ★ 修正：原来 steam_cn_domain / steamcdn_* 排在 steam_domain 之后。
+  #   结果 Steam 下载 CDN 先被 steam_domain 命中送去「节点选择」——
+  #   游戏更新几十 GB 全走机场流量，又慢又烧。下载直连必须前置。
+  - RULE-SET,steam_cn_domain,DIRECT
+  - RULE-SET,steamcdn_domain,DIRECT
+  - RULE-SET,steamcdn_ip,DIRECT,no-resolve
+  - RULE-SET,game_cn_domain,DIRECT        # ★ 新增：原来只用于 fake-ip-filter，没有任何路由规则
+  - RULE-SET,steam_domain,节点选择      # 社区/创意工坊/商店仍走代理
+  - RULE-SET,Epic_domain,节点选择
+  - RULE-SET,EA_domain,节点选择
+  - RULE-SET,Blizzard_domain,节点选择
+  - RULE-SET,UBI_domain,节点选择
+  - RULE-SET,Sony_domain,节点选择
+  - RULE-SET,Nintendo_domain,节点选择
+
+  # ---------- 09. 通用代理流量 ----------
+  # github_domain 已上移到第 07 节 microsoft_domain 之前（见那里的说明）
+  - RULE-SET,gitbook_domain,节点选择
+  # ★ 2026-11-27 补：Obsidian 官网/更新检查/发布服务（obsidian.md、releases.obsidian.md、
+  #   api.obsidian.md）原先没有专属规则，全靠末尾 MATCH 兜底进「节点选择」——面板里
+  #   显示成 “Match”，容易被误读成没走代理。安装包本体在 GitHub（github_domain 已覆盖）。
+  - DOMAIN-SUFFIX,obsidian.md,节点选择
+  - DOMAIN-SUFFIX,hltv.org,节点选择
+  - DOMAIN-SUFFIX,amazon.co.jp,节点选择
+  # 具名服务优先于通用社交分类，国内域名优先于宽泛的云服务和代理列表。
+  - RULE-SET,cn_domain,DIRECT
+  - RULE-SET,social_media!cn_domain,国外媒体
+  - RULE-SET,Cloudflare_domain,节点选择
+  - RULE-SET,proxylite,节点选择
+  - RULE-SET,Wise_domain,节点选择
+  - RULE-SET,paypal_domain,节点选择
+  - RULE-SET,crypto_domain,节点选择
+  - RULE-SET,OKX / Domain,节点选择
+  - RULE-SET,Bybit / Domain,节点选择
+  - RULE-SET,Binance / Domain,节点选择
+  - RULE-SET,Amazon_domain,节点选择
+  - RULE-SET,Amazon_ip,节点选择,no-resolve
+  - RULE-SET,Shopee_domain,节点选择
+  - RULE-SET,Shopify_domain,节点选择
+  - RULE-SET,ebay_domain,节点选择
+  - RULE-SET,proxy_domain,节点选择
+  - RULE-SET,speedtest_domain,节点选择
+
+  # ---------- 10. 国内直连（兜底层） ----------
+  # 未分类域名在此解析后再判断国内地址。
+  - RULE-SET,cn_ip,DIRECT
+  # ★ 双保险：cn_ip 规则集若因 CDN 拉取失败为空，还有本地 mmdb 的 GEOIP 兜底
+  - GEOIP,CN,DIRECT
+  - RULE-SET,private_ip,DIRECT,no-resolve
+
+  # ---------- 11. 兜底 ----------
+  # 已知墙外站走代理；最后 MATCH 仍为代理（纯 IP 的境外流量没有域名可判）。
+  # 但 cn_ip 已在其前直连，国内纯 IP 流量不会漏到代理。
+  - RULE-SET,gfw_domain,节点选择
+  - RULE-SET,geolocation-!cn,节点选择
+  - MATCH,节点选择
+
+
+# =====================================================================
+# 规则集定义
+# ★ 2026-11-18 性能优化：全部下载源从 raw.githubusercontent.com 换成
+#   jsdelivr CDN（fastly 端点为主，个别 403 的用 testingcf 端点），
+#   配合上方 DOMAIN-SUFFIX,jsdelivr.net,DIRECT，规则集更新从此直连，
+#   不依赖任何节点——节点全挂也能正常更新规则、正常启动。
+#   mihomo 仍会把下载结果缓存到本地，成功过一次后离线也能启动。
+#   图标（Koolson/Qure）也一并换成了 CDN，加载不再走代理。
+# =====================================================================
+rule-providers:
+  # 本地域名列表，无须额外下载。
+  daily_cn:
+    type: inline
+    behavior: domain
+    payload:
+      - "+.alipay.com"
+      - "+.alipay-eco.com"
+      - "+.alipayobjects.com"
+      - "+.alipayplus.cn"
+      - "+.95516.com"
+      - "+.tenpay.com"
+      - "+.servicewechat.com"
+      - "+.wechat.com"
+      - "+.weixin.qq.com"
+      - "+.wx.qq.com"
+      - "+.qpic.cn"
+      - "+.qlogo.cn"
+      - "+.wechatapp.com"
+      - "+.qingju.com"
+      - "+.qingjubike.com"
+      - "+.didigroup.com"
+      - "+.didialyun.com"
+      - "+.didichuxing.com"
+      - "+.xiaojukeji.com"
+      - "+.udtech.com"
+      - "+.hellobike.com"
+      - "+.hellobike.cn"
+      - "+.hello-inc.com"
+      - "+.meituan.com"
+      - "+.meituan.net"
+      - "+.dianping.com"
+      - "+.dpfile.com"
+      - "+.mobike.com"
+      - "+.amap.com"
+      - "+.autonavi.com"
+      - "+.map.qq.com"
+      - "+.map.baidu.com"
+      - "+.1688.com"
+      - "+.alicdn.com"
+      - "+.taobao.com"
+      - "+.tmall.com"
+      - "+.goofish.com"
+      - "+.yangkeduo.com"
+      - "+.pinduoduo.com"
+      - "+.pddpic.com"
+      - "+.jd.com"
+      - "+.360buyimg.com"
+      - "+.xiaohongshu.com"
+      - "+.xhscdn.com"
+      - "+.douyin.com"
+      - "+.douyincdn.com"
+      - "+.douyu.com"
+      - "+.feishu.cn"
+      - "+.bmcx.com"
+      - "+.deepseek.com"
+
+  # --- 人工智能 ---
+  ai_cn_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ai-cn.mrs" }
+  ai!cn_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ai-!cn.mrs" }
+  ai_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/Domain/ai.mrs" }
+  anthropic_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/anthropic.mrs" }
+  openai_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/openai.mrs" }
+
+  # --- 流媒体 ---
+  youtube_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/youtube.mrs" }
+  netflix_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/netflix.mrs" }
+  tiktok_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/tiktok.mrs" }
+  spotify_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/spotify.mrs" }
+  disney_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/disney.mrs" }
+  hbo_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/hbo.mrs" }
+  primevideo_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/primevideo.mrs" }
+  twitch_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/twitch.mrs" }
+  emby_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/Domain/emby.mrs" }
+  TVB_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/Domain/tvb.mrs" }
+  porn_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-porn.mrs" }
+  social_media!cn_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-social-media-!cn.mrs" }
+  biliintl_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/bilibili%40!cn.mrs" }
+  bahamut_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/bahamut.mrs" }
+  # ★ 修正：原为 geosite/BiliBili.mrs —— raw.githubusercontent.com 大小写敏感，
+  #   实测 GitHub API 返回 404，正确文件名是全小写 bilibili.mrs。
+  #   也就是说你原配置里的 B 站分流从来没生效过。
+  BiliBili_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/bilibili.mrs" }
+  media_cn_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-media-cn.mrs" }
+  NetEaseMusic_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/Domain/NetEaseMusic-domain.mrs" }
+  iptv_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/Domain/iptv.mrs" }
+
+  # --- 社交通讯 ---
+  telegram_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/telegram.mrs" }
+  wechat_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/Domain/WeChat.mrs" }
+  facebook_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/facebook.mrs" }
+  whatsapp_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/whatsapp.mrs" }
+  threads_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/threads.mrs" }
+  meta_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/meta.mrs" }
+  line_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/line.mrs" }
+  discord_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/discord.mrs" }
+  signal_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/signal.mrs" }
+  talkatone_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/Domain/Talkatone-domain.mrs" }
+  fcm_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/googlefcm.mrs" }
+
+  # --- 核心服务 ---
+  google_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/Domain/google.mrs" }
+  microsoft_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/microsoft.mrs" }
+  onedrive_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/onedrive.mrs" }
+  apple_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple.mrs" }
+  apple_cn_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple%40cn.mrs" }
+  apple_firmware_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/Domain/applefirmware.mrs" }
+  appleTV_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/Domain/appletv.mrs" }
+
+  # --- 游戏 ---
+  steam_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/steam.mrs" }
+  steam_cn_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/steam%40cn.mrs" }
+  steamcdn_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/Domain/Steam-domain.mrs" }
+  game_cn_domain: { <<: *domain, url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-games%40cn.mrs" }
+  Epic_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/epicgames.mrs" }
+  EA_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/ea.mrs" }
+  Blizzard_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/blizzard.mrs" }
+  UBI_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/Domain/ubi.mrs" }
+  Sony_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/sony.mrs" }
+  Nintendo_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/nintendo.mrs" }
+
+  # --- 电商金融 ---
+  Wise_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/wise.mrs" }
+  paypal_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/paypal.mrs" }
+  crypto_domain: { <<: *domain, url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-cryptocurrency.mrs" }
+  OKX / Domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/okx.mrs" }
+  Bybit / Domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/bybit.mrs" }
+  Binance / Domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/binance.mrs" }
+  Amazon_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/amazon.mrs" }
+  Shopee_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/shopee.mrs" }
+  Shopify_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/shopify.mrs" }
+  ebay_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/ebay.mrs" }
+
+  # --- 开发工具与代理自身 ---
+  github_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/github.mrs" }
+  gitbook_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/gitbook.mrs" }
+  Cloudflare_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/cloudflare.mrs" }
+  proxylite: { <<: *class, url: "https://fastly.jsdelivr.net/gh/sev7enshare/Clash-Config@main/list/proxy.list" }
+  proxy_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/Domain/proxy.mrs" }
+  speedtest_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/ookla-speedtest.mrs" }
+  gfw_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/gfw.mrs" }
+  geolocation-!cn: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/geolocation-!cn.mrs" }
+
+  # --- 国内直连 ---
+  bank_cn_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-bank-cn.mrs" }
+  direct_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/Domain/direct.mrs" }
+  alibaba_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/alibaba.mrs" }
+  115_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/115.mrs" }
+  aliyun_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/aliyun.mrs" }
+  xiaomi_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/xiaomi.mrs" }
+  private_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/private.mrs" }
+  pt_cn_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-pt.mrs" }
+  public-tracker_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-public-tracker.mrs" }
+  ifast_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/ifast.mrs" }
+  cn_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/cn.mrs" }
+  # ★ 修正：原文件名拼作 fakeip-fitter.mrs（fitter），实测 404，正确为 fakeip-filter.mrs。
+  #   这个集在 dns.fake-ip-filter 里被引用，拼错意味着 NTP 校时、米家、微信等
+  #   需要真实 IP 的服务一直在拿 fake-ip，可能导致设备离线、时间不同步、微信异常。
+  fakeip_filter_domain: { <<: *domain, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/Domain/fakeip-filter.mrs" }
+
+  # --- IP / ASN 类 ---
+  netflix_ip: { <<: *ip, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/netflix.mrs" }
+  telegram_ip: { <<: *ip, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/telegram.mrs" }
+  google_ip: { <<: *ip, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/google.mrs" }
+  google_asn_cn: { <<: *ip, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/IP/AS24424.mrs" }
+  facebook_ip: { <<: *ip, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/facebook.mrs" }
+  twitter_ip: { <<: *ip, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/twitter.mrs" }
+  discord_asn: { <<: *ip, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/IP/AS49544.mrs" }
+  wechat_asn: { <<: *ip, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/IP/AS132203.mrs" }
+  # ★ 修正：原为 geo-lite/geoip/BiliBili.mrs，实测 404，正确为全小写 bilibili.mrs
+  BiliBili_ip: { <<: *ip, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo-lite/geoip/bilibili.mrs" }
+  Amazon_ip: { <<: *ip, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/IP/amazon-ip.mrs" }
+  talkatone_ip: { <<: *ip, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/IP/Talkatone-ip.mrs" }
+  steamcdn_ip: { <<: *ip, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/IP/steamCDN-ip.mrs" }
+  NetEaseMusic_ip: { <<: *ip, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/IP/NetEaseMusic-ip.mrs" }
+  emby_ip: { <<: *ip, url: "https://fastly.jsdelivr.net/gh/Lanlan13-14/Rules@main/rules/IP/emby-ip.mrs" }
+  cn_ip: { <<: *ip, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/cn.mrs" }
+  private_ip: { <<: *ip, url: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/private.mrs" }
