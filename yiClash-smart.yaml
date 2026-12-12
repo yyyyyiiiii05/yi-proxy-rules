@@ -1,7 +1,7 @@
 # =====================================================================
 # yiClash Windows · 需要支持 Smart 的 Mihomo 内核。
 # 节点由客户端合并。手机仍使用 yiClash.yaml。
-# AI 和 TikTok 走美国 Smart，YouTube 复用自动选择。Spotify 默认直连。
+# AI 和 TikTok 默认走美国 Smart，YouTube 默认走自动选择。Spotify 默认直连。
 # =====================================================================
 
 
@@ -189,7 +189,7 @@ proxy-groups:
   #   现在本文件没有任何手写节点，需要直连的地方由 rules 显式写 DIRECT。
   # ---------- 主入口 ----------
   - {name: 节点选择, type: select, proxies: [自动选择, 故障转移, 香港节点, 新加坡节点, 日本节点, 美国节点, 台湾节点, 韩国节点, 欧洲节点, 其他地区, 所有节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Proxy.png"}
-  - {name: 所有节点, type: select, include-all: true, exclude-filter: '(?i)(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Available.png"}
+  - {name: 所有节点, type: select, include-all: true, exclude-filter: &infoFilter '(?i)(?:群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Available.png"}
 
   # 自动选择使用 Smart 综合选路；故障转移按列表顺序优先使用探测可用的节点。
   # 内核日志显示今天 oh-node.com 系列节点大面积超时，多一个 fallback 组能明显减少卡死。
@@ -203,8 +203,13 @@ proxy-groups:
   - {name: 故障转移, type: fallback, include-all: true, exclude-filter: '(?i)(?:家宽|0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', interval: 600, lazy: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, hidden: true, icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Available.png"}
 
   # ---------- 业务分组 ----------
-  # Netflix 仅列出两轮片目页测试通过的三条高速候选。手动固定地区，片目可见不保证账号可播放。
-  - {name: Netflix, type: select, include-all: true, filter: '^(🇯🇵Japan 0[34]|🇹🇼Taiwan 03)$', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Netflix.png"}
+  # 直接选择组内的具体线路可独立固定出口，不会改动其他业务组。
+  - {name: 人工智能, type: select, proxies: [美国节点, 日本节点, 新加坡节点, 香港节点, 自动选择], include-all: true, exclude-filter: *infoFilter, icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Want_Want_Letter.png"}
+  - {name: YouTube, type: select, proxies: [自动选择, 香港节点, 日本节点, 新加坡节点, 美国节点, 台湾节点, 韩国节点], include-all: true, exclude-filter: *infoFilter, icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/YouTube.png"}
+  - {name: TikTok, type: select, proxies: [美国节点, 日本节点, 新加坡节点, 韩国节点, 台湾节点], include-all: true, exclude-filter: *infoFilter, icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/TikTok.png"}
+  - {name: Netflix, type: select, proxies: [Netflix优选, 日本节点, 新加坡节点, 美国节点, 香港节点, 台湾节点], include-all: true, exclude-filter: *infoFilter, icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Netflix.png"}
+  # Netflix优选仅列出两轮片目页测试通过的三条高速候选。手动固定地区，片目可见不保证账号可播放。
+  - {name: Netflix优选, type: select, include-all: true, filter: '^(🇯🇵Japan 0[34]|🇹🇼Taiwan 03)$', icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Netflix.png"}
   - {name: Spotify, type: select, proxies: [DIRECT, 香港节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Spotify.png"}
   - {name: 国外媒体, type: select, proxies: [节点选择, 香港节点, 新加坡节点, 美国节点, 日本节点, 台湾节点, 韩国节点, 欧洲节点, 其他地区, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/GlobalMedia.png"}
   - {name: Telegram, type: select, proxies: [节点选择, 新加坡节点, 日本节点, 美国节点, 香港节点, 韩国节点, 欧洲节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Telegram.png"}
@@ -305,47 +310,47 @@ rules:
   #   ai_domain(Lanlan13-14 的 ai.mrs) 含国内 AI，会先命中并把豆包/通义/文心/Kimi/DeepSeek
   #   全部送去代理。国内 AI 直连必须放在最前面。
   - RULE-SET,ai_cn_domain,DIRECT
-  - DOMAIN-SUFFIX,qoder.com,美国节点
-  - DOMAIN-SUFFIX,chatgpt.com,美国节点
-  - DOMAIN-SUFFIX,oaistatic.com,美国节点
-  - DOMAIN-SUFFIX,oaiusercontent.com,美国节点
-  - RULE-SET,anthropic_domain,美国节点
-  - RULE-SET,openai_domain,美国节点
-  - RULE-SET,ai!cn_domain,美国节点
-  - RULE-SET,ai_domain,美国节点
+  - DOMAIN-SUFFIX,qoder.com,人工智能
+  - DOMAIN-SUFFIX,chatgpt.com,人工智能
+  - DOMAIN-SUFFIX,oaistatic.com,人工智能
+  - DOMAIN-SUFFIX,oaiusercontent.com,人工智能
+  - RULE-SET,anthropic_domain,人工智能
+  - RULE-SET,openai_domain,人工智能
+  - RULE-SET,ai!cn_domain,人工智能
+  - RULE-SET,ai_domain,人工智能
   # ★ 2026-11-18 补充：category-ai-!cn 上游清单实测不含以下 AI 音乐/视频生成与新兴工具，
-  #   原来掉到 gfw/geolocation-!cn 兜底进「节点选择」。收进美国节点组便于统一切换节点。
+  #   原来掉到 gfw/geolocation-!cn 兜底进「节点选择」。收进人工智能组便于统一切换节点。
   #   组默认首选仍是节点选择，日常行为不变。内联写法，不新增 provider。
-  - DOMAIN-SUFFIX,character.ai,美国节点
-  - DOMAIN-SUFFIX,suno.com,美国节点
-  - DOMAIN-SUFFIX,udio.com,美国节点
-  - DOMAIN-SUFFIX,stability.ai,美国节点
-  - DOMAIN-SUFFIX,leonardo.ai,美国节点
-  - DOMAIN-SUFFIX,runwayml.com,美国节点
-  - DOMAIN-SUFFIX,pika.art,美国节点
-  - DOMAIN-SUFFIX,heygen.com,美国节点
-  - DOMAIN-SUFFIX,genspark.ai,美国节点
-  - DOMAIN-SUFFIX,gamma.app,美国节点
-  - DOMAIN-SUFFIX,ideogram.ai,美国节点
-  - DOMAIN-SUFFIX,krea.ai,美国节点
+  - DOMAIN-SUFFIX,character.ai,人工智能
+  - DOMAIN-SUFFIX,suno.com,人工智能
+  - DOMAIN-SUFFIX,udio.com,人工智能
+  - DOMAIN-SUFFIX,stability.ai,人工智能
+  - DOMAIN-SUFFIX,leonardo.ai,人工智能
+  - DOMAIN-SUFFIX,runwayml.com,人工智能
+  - DOMAIN-SUFFIX,pika.art,人工智能
+  - DOMAIN-SUFFIX,heygen.com,人工智能
+  - DOMAIN-SUFFIX,genspark.ai,人工智能
+  - DOMAIN-SUFFIX,gamma.app,人工智能
+  - DOMAIN-SUFFIX,ideogram.ai,人工智能
+  - DOMAIN-SUFFIX,krea.ai,人工智能
   # ★ 2026-11-21 补：Gemini/AI Studio 原本落 Google 组、Copilot 落 Microsoft 组
   #   （Microsoft 默认直连，Copilot 国内直连打不开）、Grok 原本掉 gfw 兜底。
-  #   统一收进美国节点组，跟 ChatGPT/Claude 用同一套节点切换。
+  #   统一收进人工智能组，跟 ChatGPT/Claude 用同一套节点切换。
   #   与 category-ai-!cn 若有重叠也无妨，同组先命中即停。
-  - DOMAIN-SUFFIX,gemini.google.com,美国节点
-  - DOMAIN-SUFFIX,aistudio.google.com,美国节点
-  - DOMAIN-SUFFIX,copilot.microsoft.com,美国节点
-  - DOMAIN-SUFFIX,x.ai,美国节点
-  - DOMAIN-SUFFIX,grok.com,美国节点
+  - DOMAIN-SUFFIX,gemini.google.com,人工智能
+  - DOMAIN-SUFFIX,aistudio.google.com,人工智能
+  - DOMAIN-SUFFIX,copilot.microsoft.com,人工智能
+  - DOMAIN-SUFFIX,x.ai,人工智能
+  - DOMAIN-SUFFIX,grok.com,人工智能
 
   # ---------- 05. 流媒体 ----------
-  - RULE-SET,youtube_domain,自动选择
+  - RULE-SET,youtube_domain,YouTube
   - RULE-SET,netflix_domain,Netflix
   - RULE-SET,netflix_ip,Netflix,no-resolve
   - DOMAIN-SUFFIX,instagram.com,国外媒体
   - DOMAIN-SUFFIX,cdninstagram.com,国外媒体
   - DOMAIN-SUFFIX,ig.me,国外媒体
-  - RULE-SET,tiktok_domain,美国节点
+  - RULE-SET,tiktok_domain,TikTok
   - RULE-SET,spotify_domain,Spotify
   - RULE-SET,disney_domain,国外媒体
   - RULE-SET,hbo_domain,国外媒体
