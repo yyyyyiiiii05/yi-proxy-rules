@@ -1,3 +1,2 @@
 https://hub.kelee.one/plugins/YouTube_remove_ads.lpx
 https://github.com/NSRingo/WeatherKit/releases/latest/download/iRingo.WeatherKit.lpx
-https://hub.kelee.one/plugins/YouTubeSubtitlesTranslation.lpx
