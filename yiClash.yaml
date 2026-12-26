@@ -216,7 +216,6 @@ proxy-groups:
   - {name: BiliBili, type: select, proxies: [DIRECT, 香港节点, 台湾节点, 节点选择], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/bilibili.png"}
 
   # ---------- ACL4SSR 补充分组 ----------
-  - {name: AI-UNHK, type: select, proxies: [美国节点, 新加坡节点, 日本节点, 台湾节点, 韩国节点, 欧洲节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/World.png"}
   - {name: 国内媒体, type: select, proxies: [DIRECT, 节点选择, 香港节点, 台湾节点, 手动切换], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/DomesticMedia.png"}
   - {name: 谷歌FCM, type: select, proxies: [Google, DIRECT, 节点选择, 美国节点, 新加坡节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Google.png"}
   - {name: 微软Bing, type: select, proxies: [Microsoft, 节点选择, 美国节点, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Microsoft.png"}
@@ -327,8 +326,8 @@ rules:
   - DOMAIN-SUFFIX,oaiusercontent.com,人工智能
   - RULE-SET,anthropic_domain,人工智能
   - RULE-SET,openai_domain,人工智能
-  - RULE-SET,ai!cn_domain,AI-UNHK
-  - RULE-SET,ai_domain,AI-UNHK
+  - RULE-SET,ai!cn_domain,人工智能
+  - RULE-SET,ai_domain,人工智能
   # ★ 2026-11-18 补充：category-ai-!cn 上游清单实测不含以下 AI 音乐/视频生成与新兴工具，
   #   原来掉到 gfw/geolocation-!cn 兜底进「节点选择」。收进人工智能组便于统一切换节点。
   #   组默认首选仍是节点选择，日常行为不变。内联写法，不新增 provider。
