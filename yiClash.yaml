@@ -203,29 +203,30 @@ proxy-groups:
   - {name: 自动选择, type: url-test, include-all: true, exclude-filter: '(?i)(?:家宽|0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', tolerance: 50, interval: 600, lazy: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Auto.png"}
 
   # ---------- 业务分组 ----------
-  - {name: 人工智能, type: select, proxies: [美国节点, 节点选择, 新加坡节点, 日本节点, 香港节点, 自动选择, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Want_Want_Letter.png"}
-  - {name: Youtube, type: select, proxies: [节点选择, 香港节点, 新加坡节点, 美国节点, 日本节点, 台湾节点, 韩国节点, 欧洲节点, 其他地区, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/YouTube.png"}
-  - {name: Netflix, type: select, proxies: [Netflix自动, 节点选择, 新加坡节点, 日本节点, 美国节点, 香港节点, 台湾节点, 韩国节点, 欧洲节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Netflix.png"}
-  - {name: TikTok, type: select, proxies: [美国节点, 节点选择, 日本节点, 新加坡节点, 韩国节点, 台湾节点, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/TikTok.png"}
-  - {name: Spotify, type: select, proxies: [DIRECT, 节点选择, 香港节点, 新加坡节点, 日本节点, 美国节点, 台湾节点, 韩国节点, 欧洲节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Spotify.png"}
-  - {name: 国外媒体, type: select, proxies: [节点选择, 香港节点, 新加坡节点, 美国节点, 日本节点, 台湾节点, 韩国节点, 欧洲节点, 其他地区, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/GlobalMedia.png"}
-  - {name: Telegram, type: select, proxies: [节点选择, 新加坡节点, 日本节点, 美国节点, 香港节点, 韩国节点, 欧洲节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Telegram.png"}
-  - {name: Google, type: select, proxies: [节点选择, 香港节点, 新加坡节点, 日本节点, 美国节点, 韩国节点, 欧洲节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Google.png"}
-  - {name: Apple, type: select, proxies: [DIRECT, 节点选择, 香港节点, 新加坡节点, 日本节点, 美国节点, 欧洲节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Apple.png"}
-  - {name: Microsoft, type: select, proxies: [DIRECT, 节点选择, 香港节点, 新加坡节点, 日本节点, 美国节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Microsoft.png"}
-  - {name: BiliBili, type: select, proxies: [DIRECT, 香港节点, 台湾节点, 节点选择], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/bilibili.png"}
+  # 节点选择跟随主线路；手动切换共用同一个指定节点。地区组会在区内自动测速。
+  - {name: 人工智能, type: select, proxies: [美国节点, 新加坡节点, 手动切换], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Want_Want_Letter.png"}
+  - {name: Youtube, type: select, proxies: [节点选择, 香港节点, 美国节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/YouTube.png"}
+  - {name: Netflix, type: select, proxies: [Netflix自动, 手动切换], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Netflix.png"}
+  - {name: TikTok, type: select, proxies: [美国节点, 日本节点, 新加坡节点, 手动切换], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/TikTok.png"}
+  - {name: Spotify, type: select, proxies: [DIRECT, 节点选择, 手动切换], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Spotify.png"}
+  - {name: 国外媒体, type: select, proxies: [节点选择, 香港节点, 日本节点, 美国节点, 手动切换], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/GlobalMedia.png"}
+  - {name: Telegram, type: select, proxies: [节点选择, 故障转移, 手动切换], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Telegram.png"}
+  - {name: Google, type: select, proxies: [节点选择, 美国节点, 手动切换], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Google.png"}
+  - {name: Apple, type: select, proxies: [DIRECT, 节点选择], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Apple.png"}
+  - {name: Microsoft, type: select, proxies: [DIRECT, 节点选择], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Microsoft.png"}
+  - {name: BiliBili, type: select, proxies: [DIRECT, 香港节点, 台湾节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/bilibili.png"}
 
   # ---------- ACL4SSR 补充分组 ----------
-  - {name: 国内媒体, type: select, proxies: [DIRECT, 节点选择, 香港节点, 台湾节点, 手动切换], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/DomesticMedia.png"}
-  - {name: 谷歌FCM, type: select, proxies: [Google, DIRECT, 节点选择, 美国节点, 新加坡节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Google.png"}
-  - {name: 微软Bing, type: select, proxies: [Microsoft, 节点选择, 美国节点, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Microsoft.png"}
-  - {name: 微软云盘, type: select, proxies: [Microsoft, DIRECT, 节点选择, 手动切换], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/OneDrive.png"}
-  - {name: 游戏平台, type: select, proxies: [节点选择, DIRECT, 香港节点, 日本节点, 新加坡节点, 美国节点, 手动切换], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Game.png"}
-  - {name: 全球直连, type: select, proxies: [DIRECT, 节点选择, 手动切换], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Direct.png"}
-  - {name: 漏网之鱼, type: select, proxies: [节点选择, DIRECT, 自动选择, 故障转移, 手动切换], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Final.png"}
+  - {name: 国内媒体, type: select, proxies: [DIRECT, 节点选择], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/DomesticMedia.png"}
+  - {name: 谷歌FCM, type: select, proxies: [Google, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Google.png"}
+  - {name: 微软Bing, type: select, proxies: [Microsoft, 节点选择, 美国节点], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Microsoft.png"}
+  - {name: 微软云盘, type: select, proxies: [Microsoft, DIRECT, 节点选择], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/OneDrive.png"}
+  - {name: 游戏平台, type: select, proxies: [节点选择, DIRECT, 日本节点, 新加坡节点, 手动切换], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Game.png"}
+  - {name: 全球直连, type: select, proxies: [DIRECT, 节点选择], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Direct.png"}
+  - {name: 漏网之鱼, type: select, proxies: [节点选择, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Final.png"}
 
   - {name: 故障转移, type: fallback, include-all: true, exclude-filter: '(?i)(?:家宽|0倍|0\.1倍|0\.01倍|0\.2x|0\.3x|0\.5x|(^|[^.\d])(?:1\.5|2(?:\.\d+)?|3)x|群|邀请|返利|循环|官网|客服|网站|网址|获取|订阅|流量|总计|到期|机场|下次|重置|重新|设置|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|无法|说明|使用|提示|特别|访问|支持|教程|关注|更新|作者|加入|超时|收藏|福利|好友|失联|Sync|Remaining|(\b(USE|USED|TOTAL|EXPIRE|EMAIL|Panel|Channel|Author|Traffic)(\d+)?\b|(\d{4}-\d{2}-\d{2}|\dG)))', interval: 600, lazy: true, url: "http://www.gstatic.com/generate_204", expected-status: 204, hidden: true, icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Available.png"}
-  - {name: GLOBAL, type: select, proxies: [节点选择, 自动选择, 故障转移, 手动切换, DIRECT], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Global.png"}
+  - {name: GLOBAL, type: select, proxies: [节点选择, DIRECT, 手动切换], icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Global.png"}
 
   # ---------- 分区组（hidden，只作为上面各组的候选）----------
   # 修正点：
